@@ -838,9 +838,19 @@ controller_interface::CallbackReturn JointTrajectoryController::on_configure(
   init_hold_position_msg();
 
   // create subscriber and publishers
+  // rclcpp::QoS qos_profile = rclcpp::QoS(rclcpp::KeepAll()).reliable();
+  rclcpp::QoS qos_profile(rclcpp::QoSInitialization::from_rmw(rmw_qos_profile_default));
+  qos_profile
+  .reliability(RMW_QOS_POLICY_RELIABILITY_RELIABLE)            // Reliable delivery
+  .durability(RMW_QOS_POLICY_DURABILITY_TRANSIENT_LOCAL)       // Transient local for late joiners
+  .history(RMW_QOS_POLICY_HISTORY_KEEP_LAST)            // Keep only the last N messages
+  .keep_last(10);            // Number of messages to keep in history
+  //.deadline(rclcpp::Duration(500ms))            // Deadline for message publication
+  //.lifespan(rclcpp::Duration(5s));            // Lifespan of messages
   joint_command_subscriber_ =
     get_node()->create_subscription<trajectory_msgs::msg::JointTrajectory>(
-      "~/joint_trajectory", rclcpp::SystemDefaultsQoS(),
+    // "~/joint_trajectory", rclcpp::SystemDefaultsQoS(),
+        "~/joint_trajectory", qos_profile,
       std::bind(&JointTrajectoryController::topic_callback, this, std::placeholders::_1));
 
   // State publisher
